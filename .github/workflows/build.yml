@@ -1,6 +1,6 @@
 name: Build
 
-# Builds the edma-nss images for the configured ipq807x device group(s):
+# Builds the PPE-NSS router and Dumb AP images for Xiaomi AX3600:
 #   check (upstream moved?) -> draft release -> build each group -> publish -> prune
 # All build parameters live in the `env:` block below and in devices/<group>/config.
 on:
@@ -12,6 +12,7 @@ on:
       - '!devices/common-ppe/**'
       - '!devices/ppe-*/**'
       - 'scripts/**'
+      - 'patches/feeds/ppe-nss/**'
       - '.github/workflows/build.yml'
   schedule:
     - cron: "0 3 * * 0"   # weekly, Sunday 03:00 UTC
@@ -24,17 +25,18 @@ permissions:
   contents: read
 
 env:
-  UPSTREAM_REPO: JuliusBairaktaris/openwrt-nss-edma
-  UPSTREAM_REF: nss-edma-rework
+  UPSTREAM_REPO: JuliusBairaktaris/openwrt-ppe-nss
+  UPSTREAM_REF: ppe-nss
   NSS_REPO: JuliusBairaktaris/nss-packages
-  NSS_REF: edma-nss
+  NSS_REF: ppe-nss
   TARGET: qualcommax/ipq807x
-  VARIANT: edma-nss
-  RELEASE_PREFIX: edma-nss
-  DUMB_RELEASE_PREFIX: edma-nss-dumb
+  VARIANT: ppe-nss
+  RELEASE_PREFIX: ppe-nss
+  DUMB_RELEASE_PREFIX: ppe-nss-dumb
   KEEP: "2"                     # newest releases to retain, per prefix
   FEEDS: |
-    src-git nss https://github.com/JuliusBairaktaris/nss-packages.git;edma-nss
+    src-git nss https://github.com/JuliusBairaktaris/nss-packages.git;ppe-nss
+    src-git luci https://github.com/JuliusBairaktaris/luci.git;luci-app-ppe-qos
     src-git trafficctl https://github.com/YusDyr/luci-app-trafficctl.git
 
 jobs:
@@ -89,7 +91,7 @@ jobs:
               echo "## OpenWrt Build — ${name}"
               echo "- **Date**: $date"
               echo "- **Variant**: \`${name}\`"
-              echo "- **Target**: \`${TARGET}\` (every ipq807x device)"
+              echo "- **Target**: \`${TARGET}\` (Xiaomi AX3600)"
               echo "- **Upstream**: \`${UPSTREAM_REPO}@${UPSTREAM_SHA}\`"
               if [[ -n "${NSS_SHA}" ]]; then
                 echo "- **NSS**: \`${NSS_SHA}\`"
@@ -99,7 +101,7 @@ jobs:
               if [[ "$prefix" == "$DUMB_RELEASE_PREFIX" ]]; then
                 echo "**Minimal build.** Same stack as the \`${VARIANT}\` release of the"
                 echo "same date, but only \`luci-app-filemanager\`, \`dawn\` and \`ttyd\`"
-                echo "from the extras layer - no WireGuard, adblock-fast, https-dns-proxy"
+                echo "in the shared base - no WireGuard, adblock-fast, https-dns-proxy"
                 echo "or openNDS."
                 echo
               fi
@@ -108,16 +110,20 @@ jobs:
               echo "there is no factory image; install stock OpenWrt first if you are not"
               echo "already running it."
               echo
-              echo "The offload comes up at boot; \`nss-status\` reports its health."
-              echo "To stay on the plain host stack instead:"
-              echo "\`uci set nss.general.enabled='0'; uci commit nss; reboot\`."
+              echo "PPE wired offload and NSS Wi-Fi offload (12.5 default; 11.4 for mesh)."
+              echo "For migration from EDMA-NSS use a fresh sysupgrade after making a backup."
+              echo "Do not blindly restore the old NSS/ECM/SQM or firewall configuration."
+              echo "See https://github.com/JuliusBairaktaris/openwrt-ppe-nss/wiki/Migrating-from-edma-nss."
+              echo "Use ppe-help for diagnostics. Disable Wi-Fi offload if needed:"
+              echo "\`uci set nss-wifi.general.offload='0'; uci commit nss-wifi; reboot\`."
+              echo "Test release: validate on the Dumb AP before using on the main router."
             } >release_notes.md
 
             # stdout is the tag; gh prints the release URL, which would
             # otherwise end up in it.
             gh release create "$tag" \
               --repo "$GITHUB_REPOSITORY" \
-              --draft \
+              --draft --prerelease --latest=false \
               --title "OpenWrt ${name} $date" \
               --notes-file release_notes.md >&2
 
@@ -187,7 +193,13 @@ jobs:
         env:
           OPENWRT_DIR: ${{ github.workspace }}/openwrt
           BUILDER_REPO: ${{ github.workspace }}/builder
-        run: bash builder/scripts/prepare-build.sh
+          NSS_SHA: ${{ needs.check.outputs.nss_sha }}
+        run: |
+          set -euo pipefail
+          # Build the same NSS feed commit recorded in the release metadata.
+          FEEDS="${FEEDS/;ppe-nss/^$NSS_SHA}"
+          export FEEDS
+          bash builder/scripts/prepare-build.sh
 
       - name: Set reproducible-build env
         working-directory: openwrt
@@ -274,10 +286,9 @@ jobs:
             echo "::error::a build group failed ($BUILD_RESULT); draft releases discarded"
             exit 1
           fi
-          # --latest stays on the default flavour: dumb is the deliberate
-          # pick, never the one a link lands on.
-          gh release edit "$DUMB_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          # Both flavours remain prereleases until validated on hardware.
+          gh release edit "$DUMB_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
 
   prune:
     name: Prune old releases

@@ -39,13 +39,10 @@ CONFIG_PACKAGE_kmod-ipt-conntrack-extra=y
 CONFIG_PACKAGE_kmod-ipt-ipopt=y
 ## luci-app-trafficctl (per-device traffic monitor/shaper/blocker). Third-party
 ## package, not in official feeds - pulled from its own src-git feed below.
-## Needs the "-full" variants of tc/iw (Provides/Conflicts with tc-tiny/iw,
-## same pattern as adblock-fast/simple-adblock); neither tiny variant is
-## explicitly requested anywhere in our own configs, so this should resolve
-## cleanly without needing a negation.
+## Uses tc-full from common/config and iw-full (Provides/Conflicts with iw,
+## same pattern as adblock-fast/simple-adblock).
 CONFIG_PACKAGE_luci-app-trafficctl=y
 CONFIG_PACKAGE_conntrack=y
-CONFIG_PACKAGE_tc-full=y
 CONFIG_PACKAGE_kmod-ifb=y
 CONFIG_PACKAGE_iw-full=y
 CONFIG_PACKAGE_hostapd-utils=y
