@@ -37,7 +37,7 @@ env:
   FEEDS: |
     src-git nss https://github.com/JuliusBairaktaris/nss-packages.git;ppe-nss
     src-git luci https://github.com/JuliusBairaktaris/luci.git;luci-app-ppe-qos
-    src-git trafficctl https://github.com/YusDyr/luci-app-trafficctl.git
+    src-git tailscale_community https://github.com/Tokisaki-Galaxy/luci-app-tailscale-community.git^241b8340c907b43cb75065af49a4b5f190010712
 
 jobs:
   check:
@@ -100,9 +100,8 @@ jobs:
               echo
               if [[ "$prefix" == "$DUMB_RELEASE_PREFIX" ]]; then
                 echo "**Minimal build.** Same stack as the \`${VARIANT}\` release of the"
-                echo "same date, but only \`luci-app-filemanager\`, \`dawn\` and \`ttyd\`"
-                echo "in the shared base - no WireGuard, adblock-fast, https-dns-proxy"
-                echo "or openNDS."
+                echo "same date, with SNMP agent, DAWN and network diagnostics - no WireGuard,"
+                echo "adblock-fast, https-dns-proxy, Tailscale, go2rtc or openNDS."
                 echo
               fi
               echo "Pick the \`...-<your device>-squashfs-sysupgrade.bin\` asset and flash"
@@ -151,11 +150,13 @@ jobs:
         device: [xiaomi_ax3600]
         # The flavour is an additive .config fragment on top of
         # devices/common/config - the default flavour gets the extras
-        # fragment, dumb gets no fragment (just the common base).
+        # fragment, dumb gets the SNMP-agent fragment.
         flavour: [default, dumb]
         include:
           - flavour: default
             config_fragment: devices/common/config.extras
+          - flavour: dumb
+            config_fragment: devices/common/config.dumb
     env:
       GH_TOKEN: ${{ github.token }}
       DEVICE: ${{ matrix.device }}
@@ -243,13 +244,26 @@ jobs:
           [[ ${#assets[@]} -gt 0 ]] || { echo "::error::no sysupgrade images in $out"; exit 1; }
           grep 'sysupgrade.bin' "$out/sha256sums" >"sha256sums-${DEVICE}.txt"
           cp "$out/config.buildinfo" "config-${DEVICE}.buildinfo"
+          mapfile -t manifests < <(find "$out" -maxdepth 1 -type f -name "*-${DEVICE}.manifest")
+          [[ ${#manifests[@]} -eq 1 ]] || { echo "::error::expected one device package manifest"; exit 1; }
+          cp "${manifests[0]}" "packages-${DEVICE}.manifest"
+          # Check packages actually embedded in the squashfs image, not only Kconfig.
+          required=(arp-scan fping hostapd-utils)
+          if [[ "${{ matrix.flavour }}" == 'dumb' ]]; then
+            required+=(snmpd-ssl)
+          else
+            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community go2rtc gawk grep sed coreutils-sort)
+          fi
+          for pkg in "${required[@]}"; do
+            awk -v name="$pkg" '$1 == name { found=1 } END { exit !found }' "packages-${DEVICE}.manifest" || { echo "::error::required package missing: $pkg"; exit 1; }
+          done
 
           # --clobber, so re-running a job that died mid-upload is a recovery
           # and not a permanent "asset already exists".
           for attempt in 1 2 3; do
             gh release upload "$TAG" \
               --repo "$GITHUB_REPOSITORY" --clobber \
-              "${assets[@]}" "sha256sums-${DEVICE}.txt" "config-${DEVICE}.buildinfo" && break
+              "${assets[@]}" "sha256sums-${DEVICE}.txt" "config-${DEVICE}.buildinfo" "packages-${DEVICE}.manifest" && break
             [[ $attempt -lt 3 ]] || { echo "::error::upload failed after $attempt attempts"; exit 1; }
             echo "::warning::upload attempt $attempt failed; retrying"
             sleep 15
@@ -309,3 +323,15 @@ jobs:
           # window would drop one flavour's newest image to hold the other's.
           PREFIX="$RELEASE_PREFIX" bash scripts/prune-releases.sh
           PREFIX="$DUMB_RELEASE_PREFIX" bash scripts/prune-releases.sh
+      # The owner requested removal of legacy EDMA releases after both new
+      # PPE images have built and published successfully. Keep git tags and
+      # the archive branch; never delete releases in other forks.
+      - name: Retire legacy EDMA releases
+        if: github.repository == '1ucay/Qualcommax_NSS_Builder'
+        run: |
+          set -euo pipefail
+          tags=$(gh api --paginate "repos/$REPO/releases" --jq '.[] | select(.tag_name | test("^edma-nss(-dumb|-mesh)?-[0-9]{8}T[0-9]{6}Z-[0-9]+$")) | .tag_name')
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            gh release delete "$tag" --repo "$REPO" --yes
+          done <<<"$tags"

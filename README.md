@@ -6,10 +6,12 @@ Custom Xiaomi AX3600 (qualcommax/ipq807x) images built from [OpenWrt PPE-NSS](ht
 
 ## Flavours
 
-- `ppe-nss`: full router image, including WireGuard, adblock-fast, DoH, openNDS, mwan3 and trafficctl.
-- `ppe-nss-dumb`: same PPE/NSS Wi-Fi base, without the router extras. DAWN, ttyd and LuCI file manager are shared. This is a package-minimal image, not a preconfigured bridge; configure LAN, management IP, VLANs and DHCP appropriately.
+- `ppe-nss`: full router image, including WireGuard, adblock-fast, DoH, openNDS, mwan3, Tailscale and its LuCI app, go2rtc, SNMP tools, collectd/Statistics, LuCI Commands and mDNS repeater.
+- `ppe-nss-dumb`: same PPE/NSS Wi-Fi base, without the router extras. DAWN, ttyd, LuCI file manager and network diagnostics are shared; the Dumb AP adds an SNMPv3-capable agent. This is a package-minimal image, not a preconfigured bridge; configure LAN, management IP, VLANs and DHCP appropriately.
 
 Both carry NSS Wi-Fi firmware 12.5 (default) and 11.4 (802.11s mesh). Wired flows use the kernel PPE, not ECM. Wi-Fi offload can be switched independently.
+
+The custom dashboard and site-specific configuration are maintained separately; this public firmware contains no private credentials, hostnames, device inventory or dashboard snapshots. Legacy Trafficctl is not bundled.
 
 ## Migration
 
@@ -27,8 +29,8 @@ To disable Wi-Fi offload: set `nss-wifi.general.offload='0'`, commit and reboot.
 
 ## Build
 
-The existing weekly schedule and manual dispatch build both AX3600 flavours. The `default` matrix job applies `devices/common/config.extras`; `dumb` uses only the common and device configs. The existing strict defconfig verification remains enabled. The PPE SQM feed patch is scoped to `ppe-nss`. Each successful run publishes both prereleases and retains the two newest per new prefix. Legacy EDMA releases are not pruned by these prefixes. The previous sources and workflows are retained in `archive/edma-nss-20261129`.
+The existing weekly schedule and manual dispatch build both AX3600 flavours. The `default` matrix job applies `devices/common/config.extras`; `dumb` adds `devices/common/config.dumb` (SNMP agent). The existing strict defconfig verification remains enabled. The PPE SQM feed patch is scoped to `ppe-nss`. Each successful run publishes both prereleases and retains the two newest per new prefix. Legacy EDMA releases are no longer rebuilt and this fork retires their release entries only after both new images build and publish successfully. Keep a local known-good rollback image until hardware validation of the PPE migration. The previous sources and workflows are retained in `archive/edma-nss-20261129`.
 
-Only sysupgrade images, checksums and build configuration are published; no matching APK repository is provided by this workflow. Kernel modules must match the running kernel; do not install incompatible official snapshot kmods. The old architecture/customization documents describe the archived EDMA builder and are not migration instructions.
+Sysupgrade images, checksums, build configuration and exact installed-package manifests are published; no matching APK repository is provided by this workflow. Kernel modules must match the running kernel; do not install incompatible official snapshot kmods. The old architecture/customization documents describe the archived EDMA builder and are not migration instructions.
 
 Upstream credits: JuliusBairaktaris, OpenWrt, Ansuel, qosmio and contributors. GPL-2.0.

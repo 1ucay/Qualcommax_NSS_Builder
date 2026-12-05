@@ -139,6 +139,11 @@ CONFIG_PACKAGE_ttyd=y
 CONFIG_PACKAGE_luci-app-ttyd=y
 CONFIG_PACKAGE_luci-app-filemanager=y
 
+## Shared monitoring and network diagnostics (router and Dumb AP).
+CONFIG_PACKAGE_arp-scan=y
+CONFIG_PACKAGE_fping=y
+CONFIG_PACKAGE_hostapd-utils=y
+
 ## Read-only memory diagnostics; do not enable boot-time SLUB checks.
 CONFIG_KERNEL_SLUB_DEBUG=y
 # CONFIG_KERNEL_SLUB_DEBUG_ON is not set
