@@ -252,7 +252,7 @@ jobs:
           if [[ "${{ matrix.flavour }}" == 'dumb' ]]; then
             required+=(snmpd-ssl)
           else
-            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community go2rtc gawk grep sed coreutils-sort)
+            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community libffmpeg ffmpeg go2rtc gawk grep sed coreutils-sort)
           fi
           for pkg in "${required[@]}"; do
             awk -v name="$pkg" '$1 == name { found=1 } END { exit !found }' "packages-${DEVICE}.manifest" || { echo "::error::required package missing: $pkg"; exit 1; }
