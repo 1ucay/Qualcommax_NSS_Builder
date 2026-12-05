@@ -6,12 +6,12 @@ Custom Xiaomi AX3600 (qualcommax/ipq807x) images built from [OpenWrt PPE-NSS](ht
 
 ## Flavours
 
-- `ppe-nss`: full router image, including WireGuard, adblock-fast, DoH, openNDS, mwan3, Tailscale and its LuCI app, go2rtc, SNMP tools, collectd/Statistics, LuCI Commands and mDNS repeater.
+- `ppe-nss`: full router image, including WireGuard, adblock-fast, DoH, openNDS, mwan3, Tailscale and its LuCI app, SNMP tools, collectd/Statistics, LuCI Commands and mDNS repeater.
 - `ppe-nss-dumb`: same PPE/NSS Wi-Fi base, without the router extras. DAWN, ttyd, LuCI file manager and network diagnostics are shared; the Dumb AP adds an SNMPv3-capable agent. This is a package-minimal image, not a preconfigured bridge; configure LAN, management IP, VLANs and DHCP appropriately.
 
 Both carry NSS Wi-Fi firmware 12.5 (default) and 11.4 (802.11s mesh). Wired flows use the kernel PPE, not ECM. Wi-Fi offload can be switched independently.
 
-The custom dashboard and site-specific configuration are maintained separately; this public firmware contains no private credentials, hostnames, device inventory or dashboard snapshots. Legacy Trafficctl is not bundled.
+The custom dashboard and site-specific configuration are maintained separately; this public firmware contains no private credentials, hostnames, device inventory or dashboard snapshots. Legacy Trafficctl and the stock go2rtc/FFmpeg packages are not bundled. The custom camera runtime is deployed separately with the dashboard.
 
 ## Migration
 

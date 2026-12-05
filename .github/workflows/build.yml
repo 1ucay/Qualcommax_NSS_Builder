@@ -101,7 +101,7 @@ jobs:
               if [[ "$prefix" == "$DUMB_RELEASE_PREFIX" ]]; then
                 echo "**Minimal build.** Same stack as the \`${VARIANT}\` release of the"
                 echo "same date, with SNMP agent, DAWN and network diagnostics - no WireGuard,"
-                echo "adblock-fast, https-dns-proxy, Tailscale, go2rtc or openNDS."
+                echo "adblock-fast, https-dns-proxy, Tailscale or openNDS."
                 echo
               fi
               echo "Pick the \`...-<your device>-squashfs-sysupgrade.bin\` asset and flash"
@@ -252,7 +252,7 @@ jobs:
           if [[ "${{ matrix.flavour }}" == 'dumb' ]]; then
             required+=(snmpd-ssl)
           else
-            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community libffmpeg ffmpeg go2rtc gawk grep sed coreutils-sort)
+            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community gawk grep sed coreutils-sort)
           fi
           for pkg in "${required[@]}"; do
             awk -v name="$pkg" '$1 == name { found=1 } END { exit !found }' "packages-${DEVICE}.manifest" || { echo "::error::required package missing: $pkg"; exit 1; }

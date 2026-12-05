@@ -56,15 +56,10 @@ CONFIG_PACKAGE_collectd-mod-thermal=y
 CONFIG_PACKAGE_collectd-mod-uptime=y
 CONFIG_PACKAGE_luci-app-commands=y
 
-## Remote access and camera streaming. go2rtc brings its declared dependencies.
+## Remote access. The custom H.265 camera runtime is provisioned separately;
+## avoid a conflicting stock go2rtc binary and mandatory FFmpeg on the router.
 CONFIG_PACKAGE_tailscale=y
 CONFIG_PACKAGE_luci-app-tailscale-community=y
-# ffmpeg has an additional Kconfig dependency on FFMPEG_PROGRAMS, which
-# is defined by libffmpeg; select both explicitly before go2rtc.
-CONFIG_PACKAGE_libffmpeg=y
-CONFIG_FFMPEG_PROGRAMS=y
-CONFIG_PACKAGE_ffmpeg=y
-CONFIG_PACKAGE_go2rtc=y
 
 ## Adblock Fast recommends these full userspace tools for list processing.
 CONFIG_PACKAGE_gawk=y
