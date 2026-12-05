@@ -34,3 +34,6 @@ The existing weekly schedule and manual dispatch build both AX3600 flavours. The
 Sysupgrade images, checksums, build configuration and exact installed-package manifests are published; no matching APK repository is provided by this workflow. Kernel modules must match the running kernel; do not install incompatible official snapshot kmods. The old architecture/customization documents describe the archived EDMA builder and are not migration instructions.
 
 Upstream credits: JuliusBairaktaris, OpenWrt, Ansuel, qosmio and contributors. GPL-2.0.
+## GS1900-8HP B2 switch (Realtek)
+
+A separate [switch ImageBuilder workflow](https://github.com/1ucay/Qualcommax_NSS_Builder/actions/workflows/build-switch.yml) assembles the official `realtek/rtl838x` snapshot for the exact `zyxel_gs1900-8hp-b2` hardware profile, including SNMPv3, LLDP, RSTP, PoE, LuCI, collectd and network diagnostics. The build checks all requested packages against the image manifest, verifies the official ImageBuilder checksum and requires at least 2 MiB nominal flash-partition space for the overlay. Private monitoring/SSO scripts, keys and site configuration stay in local backups. This is separate from the AX3600 PPE-NSS builds; GS1900 images are prereleases until hardware validation. Do not use an AX3600 image or a GS1900 image for another revision.

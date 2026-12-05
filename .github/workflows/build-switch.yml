@@ -1,0 +1,59 @@
+name: Build GS1900 switch
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'devices/zyxel_gs1900-8hp-b2/**'
+      - 'scripts/build-realtek-switch.sh'
+      - '.github/workflows/build-switch.yml'
+
+concurrency:
+  group: switch-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify GS1900-8HP B2
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OUTPUT_DIR: ${{ github.workspace }}/switch-output
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ImageBuilder dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update || true
+          sudo apt-get install -y build-essential file gawk gettext jq libncurses-dev python3 rsync unzip zstd
+      - name: Assemble and verify official Realtek snapshot
+        run: bash scripts/build-realtek-switch.sh
+      - name: Publish tested-format image
+        run: |
+          set -euo pipefail
+          revision=$(cat "$OUTPUT_DIR/revision.txt")
+          size=$(cat "$OUTPUT_DIR/image-size.txt")
+          limit=$(cat "$OUTPUT_DIR/image-limit.txt")
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          tag="realtek-gs1900-8hp-b2-${stamp}-${GITHUB_RUN_ID}"
+          notes=$(mktemp)
+          {
+            echo '## Zyxel GS1900-8HP B2 — OpenWrt snapshot'
+            echo "- Revision: \`$revision\`"
+            echo "- Image: $size bytes (partition limit $limit bytes)"
+            echo '- Profile: `zyxel_gs1900-8hp-b2` (`realtek/rtl838x`)'
+            echo '- SNMPv3-capable agent, LLDP, RSTP, PoE driver, LuCI and collectd included.'
+            echo '- No site-specific settings or keys are baked in. Restore private management scripts separately.'
+            echo '- Pre-release: verify SHA-256, hardware revision, partition compatibility and `sysupgrade -T` before flashing. Never force an incompatible image.'
+          } > "$notes"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --prerelease --latest=false --title "OpenWrt GS1900-8HP B2 $(date -u +%F)" --notes-file "$notes"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "$OUTPUT_DIR"/*
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          echo "Release: $tag" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,37 @@
+# Official Realtek snapshot defaults are retained. Replace small tooling variants.
+-ethtool
+ethtool-full
+-ip-tiny
+ip-full
+ip-bridge
+ss
+
+# Device management, diagnostics and secure central monitoring.
+luci-ssl
+luci-app-filemanager
+luci-app-lldpd
+luci-app-statistics
+luci-app-ttyd
+lldpd
+ustp
+snmpd-ssl
+collectd-mod-exec
+collectd-mod-interface
+collectd-mod-thermal
+collectd-mod-uptime
+kmod-pse-realtek-mcu-uart
+
+# Runtime modules used by separately restored private management helpers.
+rpcd-mod-file
+rpcd-mod-ucode
+rpcd-mod-rpcsys
+ucode-mod-digest
+ucode-mod-fs
+ucode-mod-ubus
+ucode-mod-uci
+ucode-mod-uclient
+ucode-mod-uloop
+
+# Assisted upgrade support already installed on this profile.
+owut
+attendedsysupgrade-common

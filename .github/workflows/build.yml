@@ -9,9 +9,11 @@ on:
     branches: [main]
     paths:
       - 'devices/**'
+      - '!devices/zyxel_gs1900-8hp-b2/**'
       - '!devices/common-ppe/**'
       - '!devices/ppe-*/**'
       - 'scripts/**'
+      - '!scripts/build-realtek-switch.sh'
       - 'patches/feeds/ppe-nss/**'
       - '.github/workflows/build.yml'
   schedule:
