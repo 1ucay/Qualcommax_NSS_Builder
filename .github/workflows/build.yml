@@ -232,6 +232,14 @@ jobs:
           set -euo pipefail
           make -j"$(nproc)"
 
+      - name: Verify PPE conntrack labels in full image kernel
+        if: matrix.flavour == 'default'
+        working-directory: openwrt
+        run: |
+          set -euo pipefail
+          mapfile -t configs < <(find build_dir -type f -path '*/linux-qualcommax_ipq807x/linux-*/.config')
+          [[ ${#configs[@]} -eq 1 ]] || { echo 'Expected exactly one target kernel config'; exit 1; }
+          grep -qxF 'CONFIG_NF_CONNTRACK_LABELS=y' "${configs[0]}" || { echo 'Conntrack labels absent from target kernel'; exit 1; }
       - name: Upload images
         run: |
           set -euo pipefail
@@ -254,7 +262,7 @@ jobs:
           if [[ "${{ matrix.flavour }}" == 'dumb' ]]; then
             required+=(snmpd-ssl)
           else
-            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community gawk grep sed coreutils-sort)
+            required+=(ip-full openssh-client openssh-client-utils mdns-repeater snmp-utils-ssl luci-app-statistics collectd-mod-snmp collectd-mod-thermal collectd-mod-uptime luci-app-commands tailscale luci-app-tailscale-community gawk grep sed coreutils-sort kmod-ipt-conntrack-label)
           fi
           for pkg in "${required[@]}"; do
             awk -v name="$pkg" '$1 == name { found=1 } END { exit !found }' "packages-${DEVICE}.manifest" || { echo "::error::required package missing: $pkg"; exit 1; }

@@ -36,6 +36,8 @@ CONFIG_PACKAGE_kmod-nft-compat=y
 CONFIG_PACKAGE_kmod-ipt-ipset=y
 CONFIG_PACKAGE_kmod-ipt-core=y
 CONFIG_PACKAGE_kmod-ipt-conntrack-extra=y
+# Conntrack labels for selective PPE flow exclusion without consuming mwan3/DSCP marks.
+CONFIG_PACKAGE_kmod-ipt-conntrack-label=y
 CONFIG_PACKAGE_kmod-ipt-ipopt=y
 ## Network administration and diagnostics. Full iproute2 and iw tools are
 ## needed for central monitoring and PPE-aware control; legacy Trafficctl is omitted.
